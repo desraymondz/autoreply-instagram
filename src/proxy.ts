@@ -11,11 +11,8 @@ const PUBLIC_EXACT = new Set([
   "/api/mcp",
   "/api/oauth/token",
   "/connect",
-  "/.well-known/oauth-authorization-server",
-  "/.well-known/oauth-protected-resource",
-  "/.well-known/oauth-protected-resource/api/mcp",
 ]);
-const PUBLIC_PREFIXES = ["/api/cron/", "/api/webhook/", "/r/"];
+const PUBLIC_PREFIXES = ["/.well-known/", "/api/cron/", "/api/webhook/", "/r/"];
 
 function isPublicPath(pathname: string) {
   return (

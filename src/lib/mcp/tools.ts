@@ -15,7 +15,7 @@ import {
   listDrafts,
   listLiveRules,
   setRuleActive,
-  updatePausedRule,
+  updateUnusedPausedRule,
 } from "@/lib/db/queries/rules";
 import {
   getOverallStats,
@@ -204,9 +204,9 @@ const NOT_FOUND = { error: "rule not found. call list_rules for valid ids." };
 
 const NEXT_STEP =
   "saved as paused. it sends nothing until the owner checks it in the dashboard (posts page) and switches it on.";
-const RULE_IS_LIVE = {
+const RULE_IN_USE = {
   error:
-    "this rule is live, so it can't be edited here. pause it first (the owner has to switch it back on), or ask the owner to edit it in the dashboard.",
+    "this rule is live or has already handled comments, so it can't be edited here. ask the owner to edit it in the dashboard (posts page).",
 };
 
 export function registerTools(server: McpServer) {
@@ -422,7 +422,7 @@ export function registerTools(server: McpServer) {
     "update_rule",
     {
       description:
-        "Change fields of a paused rule or draft. Only the fields you pass change; the merged rule is validated again. An active rule is refused. The rule stays paused until the owner switches it on in the dashboard.",
+        "Change fields of a paused rule or draft that has not handled any comments yet. Only the fields you pass change; the merged rule is validated again. A rule that is active or was already used is refused. The rule stays paused until the owner switches it on in the dashboard.",
       inputSchema: z.object({
         rule_id: z.number().int(),
         keywords: ruleFields.keywords.optional(),
@@ -439,12 +439,12 @@ export function registerTools(server: McpServer) {
     async ({ rule_id, ...patch }) => {
       const rule = await findRule(rule_id);
       if (!rule) return fail(NOT_FOUND);
-      if (rule.values.active) return fail(RULE_IS_LIVE);
+      if (rule.values.active) return fail(RULE_IN_USE);
       const checked = checkValues(applyArgs(rule.values, patch));
       if (!checked.ok) return fail({ errors: checked.errors });
-      return (await updatePausedRule(rule_id, checked.values))
+      return (await updateUnusedPausedRule(rule_id, checked.values))
         ? ok({ updated: rule_id, active: false, next_step: NEXT_STEP })
-        : fail(RULE_IS_LIVE);
+        : fail(RULE_IN_USE);
     },
   );
 

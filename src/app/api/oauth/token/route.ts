@@ -1,6 +1,8 @@
 import { z } from "zod";
+import { logDbFailure } from "@/lib/db/failure";
 import {
   exchangeCode,
+  type IssuedTokens,
   rotateRefreshToken,
 } from "@/lib/db/queries/mcp-connections";
 import { MCP_SCOPE, resourceUrl } from "@/lib/mcp/oauth";
@@ -55,15 +57,21 @@ export async function POST(req: Request) {
   if (body.resource !== undefined && body.resource !== resourceUrl()) {
     return reject("invalid_target");
   }
-  const tokens =
-    body.grant_type === "authorization_code"
-      ? await exchangeCode({
-          code: body.code,
-          verifier: body.code_verifier,
-          clientId: body.client_id,
-          redirectUri: body.redirect_uri,
-        })
-      : await rotateRefreshToken(body.refresh_token, body.client_id);
+  let tokens: IssuedTokens | null;
+  try {
+    tokens =
+      body.grant_type === "authorization_code"
+        ? await exchangeCode({
+            code: body.code,
+            verifier: body.code_verifier,
+            clientId: body.client_id,
+            redirectUri: body.redirect_uri,
+          })
+        : await rotateRefreshToken(body.refresh_token, body.client_id);
+  } catch (error) {
+    logDbFailure("mcp token", error);
+    return Response.json({ error: "server_error" }, { status: 503, headers });
+  }
   if (!tokens) return reject("invalid_grant");
   return Response.json(
     {

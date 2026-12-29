@@ -31,6 +31,14 @@ const CANNOT = [
   "see your instagram token or passwords",
 ];
 
+function definedOnly(request: Record<string, string | undefined>) {
+  return Object.fromEntries(
+    Object.entries(request).filter(
+      (entry): entry is [string, string] => entry[1] !== undefined,
+    ),
+  );
+}
+
 export default async function ConnectPage({
   searchParams,
 }: {
@@ -106,7 +114,7 @@ export default async function ConnectPage({
 
       <Card>
         <ConnectApproval
-          request={JSON.parse(JSON.stringify(request))}
+          request={definedOnly(request)}
           cancelUrl={callbackUrl(request, { error: "access_denied" })}
         />
       </Card>

@@ -1,5 +1,5 @@
 {
-  "id": "1d615388-4260-4791-8ef3-a9863442522c",
+  "id": "0b701ff3-870c-4481-bdb7-792172391a0b",
   "prevId": "44f02825-f53e-427b-83f4-7183e99c8b1b",
   "version": "7",
   "dialect": "postgresql",
@@ -674,6 +674,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "family_hash": {
+          "name": "family_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "access_hash": {
           "name": "access_hash",
           "type": "text",
@@ -757,17 +763,17 @@
           "method": "btree",
           "with": {}
         },
-        "mcp_connections_previous_refresh_idx": {
-          "name": "mcp_connections_previous_refresh_idx",
+        "mcp_connections_family_hash_uq": {
+          "name": "mcp_connections_family_hash_uq",
           "columns": [
             {
-              "expression": "previous_refresh_hash",
+              "expression": "family_hash",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             }
           ],
-          "isUnique": false,
+          "isUnique": true,
           "concurrently": false,
           "method": "btree",
           "with": {}

@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import type { RuleFormValues } from "@/components/rules/form-values";
-import { db, rules } from "@/lib/db";
+import { db, events, rules } from "@/lib/db";
 import { validateRule } from "@/lib/rules/validate";
 
 // See planning/01-prd.md#f-004-reel-rules-mvp and planning/decisions.md#D-038
@@ -12,6 +12,7 @@ export type RuleRecord = {
   mediaPermalink: string | null;
   mediaThumbnailUrl: string | null;
   mediaType: string | null;
+  updatedAt: Date;
   values: RuleFormValues;
 };
 
@@ -34,6 +35,7 @@ function toRecord(row: RuleRow): RuleRecord {
     mediaPermalink: row.mediaPermalink,
     mediaThumbnailUrl: row.mediaThumbnailUrl,
     mediaType: row.mediaType,
+    updatedAt: row.updatedAt,
     values: {
       matchMode: row.matchMode as RuleFormValues["matchMode"],
       keywords: row.keywords,
@@ -160,7 +162,8 @@ export async function updateRule(
   return updated.length > 0;
 }
 
-export async function updatePausedRule(
+// See planning/decisions.md#D-051
+export async function updateUnusedPausedRule(
   id: number,
   values: RuleFormValues,
 ): Promise<boolean> {
@@ -168,7 +171,12 @@ export async function updatePausedRule(
     .update(rules)
     .set({ ...toColumns(values), active: false })
     .where(
-      and(eq(rules.id, id), eq(rules.active, false), isNull(rules.deletedAt)),
+      and(
+        eq(rules.id, id),
+        eq(rules.active, false),
+        isNull(rules.deletedAt),
+        sql`not exists (select 1 from ${events} where ${events.ruleId} = ${rules.id})`,
+      ),
     )
     .returning({ id: rules.id });
   return updated.length > 0;
@@ -177,13 +185,23 @@ export async function updatePausedRule(
 export async function setRuleActive(
   id: number,
   active: boolean,
-): Promise<boolean> {
+  seenAt?: Date,
+): Promise<Date | null> {
+  const updatedAt = new Date();
   const updated = await db
     .update(rules)
-    .set({ active, updatedAt: new Date() })
-    .where(and(eq(rules.id, id), isNull(rules.deletedAt)))
+    .set({ active, updatedAt })
+    .where(
+      and(
+        eq(rules.id, id),
+        isNull(rules.deletedAt),
+        seenAt
+          ? sql`date_trunc('milliseconds', ${rules.updatedAt}) = ${seenAt.toISOString()}::timestamptz`
+          : undefined,
+      ),
+    )
     .returning({ id: rules.id });
-  return updated.length > 0;
+  return updated.length > 0 ? updatedAt : null;
 }
 
 export async function softDeleteRule(id: number): Promise<boolean> {

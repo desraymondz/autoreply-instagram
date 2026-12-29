@@ -198,6 +198,7 @@ export const mcpConnections = autoreply.table(
     codeExpiresAt: tz("code_expires_at").notNull(),
     codeUsedAt: tz("code_used_at"),
     redirectUri: text("redirect_uri").notNull(),
+    familyHash: text("family_hash"),
     accessHash: text("access_hash"),
     accessExpiresAt: tz("access_expires_at"),
     refreshHash: text("refresh_hash"),
@@ -209,6 +210,6 @@ export const mcpConnections = autoreply.table(
     uniqueIndex("mcp_connections_code_hash_uq").on(t.codeHash),
     uniqueIndex("mcp_connections_access_hash_uq").on(t.accessHash),
     uniqueIndex("mcp_connections_refresh_hash_uq").on(t.refreshHash),
-    index("mcp_connections_previous_refresh_idx").on(t.previousRefreshHash),
+    uniqueIndex("mcp_connections_family_hash_uq").on(t.familyHash),
   ],
 );

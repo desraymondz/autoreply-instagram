@@ -12,6 +12,8 @@ import { approveConnection, type ConnectState } from "./actions";
 const messages = {
   invalid: "wrong username or password",
   locked: "too many tries. wait 15 minutes, then try again.",
+  database:
+    "couldn't save this. if you just updated the app, run npm run db:migrate first.",
   request: "this connect link isn't valid. start again from claude.",
 } as const;
 
@@ -23,11 +25,14 @@ export function ConnectApproval({
   cancelUrl: string;
 }) {
   const [state, action, pending] = useActionState<ConnectState, FormData>(
-    approveConnection.bind(null, request),
+    approveConnection,
     {},
   );
   return (
     <form action={action} className="flex flex-col gap-4">
+      {Object.entries(request).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
       <div className="flex flex-col gap-1">
         <Label htmlFor="username">username</Label>
         <Input

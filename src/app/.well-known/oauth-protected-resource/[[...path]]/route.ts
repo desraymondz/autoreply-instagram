@@ -5,7 +5,14 @@ import { MCP_SCOPE, resourceUrl } from "@/lib/mcp/oauth";
 
 export const dynamic = "force-dynamic";
 
-export function GET() {
+export async function GET(
+  _req: Request,
+  ctx: { params: Promise<{ path?: string[] }> },
+) {
+  const { path } = await ctx.params;
+  if (path && path.join("/") !== "api/mcp") {
+    return new Response("Not found", { status: 404 });
+  }
   return Response.json({
     resource: resourceUrl(),
     authorization_servers: [getEnv().APP_URL],

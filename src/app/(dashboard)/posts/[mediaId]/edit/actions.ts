@@ -26,6 +26,10 @@ export type SaveRuleResult =
 
 export type SimpleResult = { ok: true } | { ok: false; message: string };
 
+export type SetActiveResult =
+  | { ok: true; updatedAt: string }
+  | { ok: false; message: string };
+
 function refresh(mediaId: string) {
   revalidatePath("/posts");
   revalidatePath(`/posts/${mediaId}/edit`);
@@ -112,18 +116,36 @@ export async function saveRuleAction(
 export async function setRuleActiveAction(
   mediaId: string,
   active: boolean,
-): Promise<SimpleResult> {
+  seenAt: string,
+): Promise<SetActiveResult> {
   await requireOwner();
+  const seen = new Date(seenAt);
+  if (active && Number.isNaN(seen.getTime())) {
+    return { ok: false, message: "reload the page and try again." };
+  }
+  let updatedAt: Date | null;
   try {
     const existing = await getLiveRuleByMedia(mediaId);
-    if (!existing || !(await setRuleActive(existing.id, active))) {
+    if (!existing) {
       return { ok: false, message: "this rule no longer exists." };
+    }
+    updatedAt = await setRuleActive(
+      existing.id,
+      active,
+      active ? seen : undefined,
+    );
+    if (!updatedAt) {
+      return {
+        ok: false,
+        message:
+          "this rule changed since you opened it. reload the page and check it first.",
+      };
     }
   } catch (error) {
     return { ok: false, message: describeFailure("pause rule", error) };
   }
   refresh(mediaId);
-  return { ok: true };
+  return { ok: true, updatedAt: updatedAt.toISOString() };
 }
 
 export async function deleteRuleAction(mediaId: string): Promise<SimpleResult> {

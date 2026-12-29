@@ -6,6 +6,7 @@ import {
   isNotNull,
   isNull,
   lt,
+  ne,
   or,
   type SQL,
   sql,
@@ -33,9 +34,9 @@ const after = (ms: number) => new Date(Date.now() + ms);
 const isLive = () =>
   and(isNull(t.revokedAt), eq(t.ownerVersion, currentOwnerVersion()));
 
-function mintTokens() {
+function mintTokens(family: string) {
   const accessToken = newSecret();
-  const refreshToken = newSecret();
+  const refreshToken = `${family}.${newSecret()}`;
   return {
     issued: { accessToken, refreshToken, expiresIn: ACCESS_MS / 1000 },
     columns: {
@@ -79,10 +80,15 @@ export async function exchangeCode(input: {
   redirectUri: string;
 }): Promise<IssuedTokens | null> {
   const codeHash = hashSecret(input.code);
-  const { issued, columns } = mintTokens();
+  const family = newSecret();
+  const { issued, columns } = mintTokens(family);
   const [row] = await db
     .update(t)
-    .set({ ...columns, codeUsedAt: new Date() })
+    .set({
+      ...columns,
+      familyHash: hashSecret(family),
+      codeUsedAt: new Date(),
+    })
     .where(
       and(
         eq(t.codeHash, codeHash),
@@ -105,7 +111,9 @@ export async function rotateRefreshToken(
   clientId: string,
 ): Promise<IssuedTokens | null> {
   const oldHash = hashSecret(refreshToken);
-  const { issued, columns } = mintTokens();
+  const [family, secret, ...rest] = refreshToken.split(".");
+  if (!family || !secret || rest.length > 0) return null;
+  const { issued, columns } = mintTokens(family);
   const [row] = await db
     .update(t)
     .set({ ...columns, previousRefreshHash: oldHash })
@@ -121,8 +129,12 @@ export async function rotateRefreshToken(
   if (row) return issued;
   await revokeWhere(
     and(
-      eq(t.previousRefreshHash, oldHash),
-      lt(t.refreshedAt, after(-REUSE_GRACE_MS)),
+      eq(t.familyHash, hashSecret(family)),
+      or(
+        isNull(t.previousRefreshHash),
+        ne(t.previousRefreshHash, oldHash),
+        lt(t.refreshedAt, after(-REUSE_GRACE_MS)),
+      ),
     ),
   );
   return null;

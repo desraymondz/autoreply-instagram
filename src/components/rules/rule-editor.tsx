@@ -192,6 +192,7 @@ export function RuleEditor({
   draft,
   initial,
   ruleExists,
+  updatedAt = null,
   username = null,
   sources = [],
 }: {
@@ -199,6 +200,7 @@ export function RuleEditor({
   draft?: EditorDraft;
   initial: RuleFormValues;
   ruleExists: boolean;
+  updatedAt?: string | null;
   username?: string | null;
   sources?: StarterSource[];
 }) {
@@ -222,6 +224,7 @@ export function RuleEditor({
   const [discardTarget, setDiscardTarget] = useState<string | null>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
   const savedRef = useRef(false);
+  const seenAt = useRef(updatedAt ?? "");
   const baseline = useRef(
     JSON.stringify({ values, regex: regexText, attachPhrase }),
   );
@@ -360,8 +363,13 @@ export function RuleEditor({
     if (!post) return;
     const next = !values.active;
     startTransition(async () => {
-      const result = await setRuleActiveAction(post.mediaId, next);
+      const result = await setRuleActiveAction(
+        post.mediaId,
+        next,
+        seenAt.current,
+      );
       if (result.ok) {
+        seenAt.current = result.updatedAt;
         const base = JSON.parse(baseline.current);
         baseline.current = JSON.stringify({
           ...base,
