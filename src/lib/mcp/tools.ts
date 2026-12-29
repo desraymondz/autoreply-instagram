@@ -15,8 +15,7 @@ import {
   listDrafts,
   listLiveRules,
   setRuleActive,
-  softDeleteRule,
-  updateRule,
+  updatePausedRule,
 } from "@/lib/db/queries/rules";
 import {
   getOverallStats,
@@ -31,7 +30,7 @@ import { MATCH_MODES } from "@/lib/rules/types";
 import { validateRule } from "@/lib/rules/validate";
 import { EVENT_FILTERS, failureBreakdown, listRecentEvents } from "./queries";
 
-// See planning/01-prd.md#f-013-mcp-analytics-server-v1 and planning/decisions.md#D-037
+// See planning/01-prd.md#f-013-mcp-analytics-server-v1, planning/decisions.md#D-037 and #D-051
 
 const DAYS = z
   .union([z.literal(7), z.literal(30)])
@@ -184,7 +183,7 @@ const BLANK: RuleFormValues = {
   gateText: "",
   publicReplyEnabled: false,
   publicReplyVariants: [],
-  active: true,
+  active: false,
 };
 
 async function findRule(ruleId: number) {
@@ -202,6 +201,13 @@ async function findRule(ruleId: number) {
 }
 
 const NOT_FOUND = { error: "rule not found. call list_rules for valid ids." };
+
+const NEXT_STEP =
+  "saved as paused. it sends nothing until the owner checks it in the dashboard (posts page) and switches it on.";
+const RULE_IS_LIVE = {
+  error:
+    "this rule is live, so it can't be edited here. pause it first (the owner has to switch it back on), or ask the owner to edit it in the dashboard.",
+};
 
 export function registerTools(server: McpServer) {
   server.registerTool(
@@ -348,7 +354,7 @@ export function registerTools(server: McpServer) {
     "create_rule",
     {
       description:
-        "Create a keyword-to-DM rule. With post_id it goes live on that post (one rule per post, post must be among list_posts). Without post_id it becomes a draft that attaches to the next post whose caption contains attach_phrase (default: first keyword). Does not send anything.",
+        "Create a keyword-to-DM rule. With post_id it is added to that post (one rule per post, post must be among list_posts). Without post_id it becomes a draft that attaches to the next post whose caption contains attach_phrase (default: first keyword). Always saved as paused: only the owner can switch it on, in the dashboard. Tell the owner to do that before they post.",
       inputSchema: z.object({
         post_id: z.string().optional(),
         attach_phrase: z.string().optional().describe("Drafts only"),
@@ -365,7 +371,12 @@ export function registerTools(server: McpServer) {
             args.attach_phrase,
           );
           return draft.ok
-            ? ok({ created: "draft", id: draft.id })
+            ? ok({
+                created: "draft",
+                id: draft.id,
+                active: false,
+                next_step: NEXT_STEP,
+              })
             : fail({ errors: snakeErrors(draft.errors) });
         }
         if (await getLiveRuleByMedia(args.post_id)) {
@@ -393,7 +404,13 @@ export function registerTools(server: McpServer) {
           checked.values,
         );
         return created.ok
-          ? ok({ created: "live", id: created.id, post_id: post.id })
+          ? ok({
+              created: "rule",
+              id: created.id,
+              post_id: post.id,
+              active: false,
+              next_step: NEXT_STEP,
+            })
           : fail({ error: "this post already has a rule. use update_rule." });
       } catch {
         return fail({ error: "something broke on our side. try again." });
@@ -405,7 +422,7 @@ export function registerTools(server: McpServer) {
     "update_rule",
     {
       description:
-        "Change fields of an existing rule (live or draft). Only the fields you pass change; the merged rule is validated again.",
+        "Change fields of a paused rule or draft. Only the fields you pass change; the merged rule is validated again. An active rule is refused. The rule stays paused until the owner switches it on in the dashboard.",
       inputSchema: z.object({
         rule_id: z.number().int(),
         keywords: ruleFields.keywords.optional(),
@@ -422,47 +439,25 @@ export function registerTools(server: McpServer) {
     async ({ rule_id, ...patch }) => {
       const rule = await findRule(rule_id);
       if (!rule) return fail(NOT_FOUND);
+      if (rule.values.active) return fail(RULE_IS_LIVE);
       const checked = checkValues(applyArgs(rule.values, patch));
       if (!checked.ok) return fail({ errors: checked.errors });
-      const saved = await updateRule(rule_id, {
-        ...checked.values,
-        active: rule.values.active,
-      });
-      return saved ? ok({ updated: rule_id }) : fail(NOT_FOUND);
+      return (await updatePausedRule(rule_id, checked.values))
+        ? ok({ updated: rule_id, active: false, next_step: NEXT_STEP })
+        : fail(RULE_IS_LIVE);
     },
   );
 
-  for (const [name, active, text] of [
-    [
-      "pause_rule",
-      false,
-      "Pause a rule so it stops matching comments. Reversible with resume_rule.",
-    ],
-    ["resume_rule", true, "Resume a paused rule."],
-  ] as const) {
-    server.registerTool(
-      name,
-      {
-        description: text,
-        inputSchema: z.object({ rule_id: z.number().int() }),
-      },
-      async ({ rule_id }) =>
-        (await setRuleActive(rule_id, active))
-          ? ok({ rule_id, active })
-          : fail(NOT_FOUND),
-    );
-  }
-
   server.registerTool(
-    "delete_rule",
+    "pause_rule",
     {
       description:
-        "Soft delete a rule or draft. Its past events and stats stay.",
+        "Pause a rule so it stops matching comments. Only the owner can switch it back on, in the dashboard.",
       inputSchema: z.object({ rule_id: z.number().int() }),
     },
     async ({ rule_id }) =>
-      (await softDeleteRule(rule_id))
-        ? ok({ deleted: rule_id })
+      (await setRuleActive(rule_id, false))
+        ? ok({ rule_id, active: false })
         : fail(NOT_FOUND),
   );
 

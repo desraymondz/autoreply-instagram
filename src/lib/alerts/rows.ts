@@ -9,7 +9,8 @@ export type AlertType =
   | "dm_failure"
   | "follow_status_unavailable"
   | "rate_limit"
-  | "post_spike";
+  | "post_spike"
+  | "mcp_connected";
 
 export const HOUR_MS = 60 * 60 * 1000;
 export const DAY_MS = 24 * HOUR_MS;

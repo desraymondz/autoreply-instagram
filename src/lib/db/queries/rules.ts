@@ -160,6 +160,20 @@ export async function updateRule(
   return updated.length > 0;
 }
 
+export async function updatePausedRule(
+  id: number,
+  values: RuleFormValues,
+): Promise<boolean> {
+  const updated = await db
+    .update(rules)
+    .set({ ...toColumns(values), active: false })
+    .where(
+      and(eq(rules.id, id), eq(rules.active, false), isNull(rules.deletedAt)),
+    )
+    .returning({ id: rules.id });
+  return updated.length > 0;
+}
+
 export async function setRuleActive(
   id: number,
   active: boolean,

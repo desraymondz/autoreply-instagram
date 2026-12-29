@@ -182,3 +182,33 @@ export const loginAttempts = autoreply.table(
   },
   (t) => [index("login_attempts_ip_time_idx").on(t.ipHash, t.attemptedAt)],
 );
+
+// See planning/decisions.md#D-050
+export const mcpConnections = autoreply.table(
+  "mcp_connections",
+  {
+    id: id(),
+    clientId: text("client_id").notNull(),
+    ownerVersion: text("owner_version").notNull(),
+    createdAt: tz("created_at").notNull().defaultNow(),
+    lastUsedAt: tz("last_used_at"),
+    revokedAt: tz("revoked_at"),
+    codeHash: text("code_hash").notNull(),
+    codeChallenge: text("code_challenge").notNull(),
+    codeExpiresAt: tz("code_expires_at").notNull(),
+    codeUsedAt: tz("code_used_at"),
+    redirectUri: text("redirect_uri").notNull(),
+    accessHash: text("access_hash"),
+    accessExpiresAt: tz("access_expires_at"),
+    refreshHash: text("refresh_hash"),
+    refreshExpiresAt: tz("refresh_expires_at"),
+    previousRefreshHash: text("previous_refresh_hash"),
+    refreshedAt: tz("refreshed_at"),
+  },
+  (t) => [
+    uniqueIndex("mcp_connections_code_hash_uq").on(t.codeHash),
+    uniqueIndex("mcp_connections_access_hash_uq").on(t.accessHash),
+    uniqueIndex("mcp_connections_refresh_hash_uq").on(t.refreshHash),
+    index("mcp_connections_previous_refresh_idx").on(t.previousRefreshHash),
+  ],
+);

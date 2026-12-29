@@ -3,6 +3,7 @@ import {
   Bell,
   Clock,
   Gauge,
+  Plugs,
   PlugsConnected,
   TrendUp,
   UserCircleMinus,
@@ -20,6 +21,7 @@ export const alertIcons: Record<string, Icon> = {
   follow_status_unavailable: UserCircleMinus,
   rate_limit: Gauge,
   post_spike: TrendUp,
+  mcp_connected: Plugs,
 };
 
 export function alertIcon(type: string): Icon {

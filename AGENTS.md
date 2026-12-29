@@ -28,7 +28,8 @@ autoreply-instagram: self-hosted, $0, open-source ManyChat for Instagram (commen
 | `src/app/(dashboard)/` | Owner pages: home, posts, post detail, rule editor, alerts, settings |
 | `src/app/api/webhook/` | Meta webhook (GET verify, POST signed events) |
 | `src/app/api/cron/daily/` | Token refresh and health checks (once a day) |
-| `src/app/api/mcp/` | Read-only MCP endpoint (v1) |
+| `src/app/api/mcp/` | MCP endpoint (rules saved as paused, D-051) |
+| `src/app/(public)/connect/`, `src/app/api/oauth/token/`, `src/app/.well-known/` | Claude connector approval and access keys (D-050) |
 | `src/app/r/[code]/` | Tracked link click log + redirect |
 | `src/theme/` | `tokens.ts` (only place colours live), `fonts.ts` |
 | `src/lib/` | `env`, `db`, `auth`, `crypto`, `meta`, `rules`, `pipeline`, `alerts`, `mcp` |

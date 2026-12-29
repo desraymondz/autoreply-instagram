@@ -125,7 +125,7 @@ Open `.env.local` in any text editor. Every line has a comment saying what it is
 | `OWNER_USERNAME`, `OWNER_PASSWORD_HASH` | Required | `npm run setup` asks you |
 | `META_VERIFY_TOKEN`, `SESSION_SECRET`, `TOKEN_ENCRYPTION_KEY`, `IP_HASH_SALT`, `CRON_SECRET` | Required | Made by `npm run setup` |
 | `OWNER_TIMEZONE` | Optional | Made by `npm run setup` from your computer's timezone |
-| `MCP_TOKEN` | Optional | Made by `npm run setup`. Lets Claude read your stats |
+| `MCP_TOKEN` | Optional | Made by `npm run setup`. Only for Claude Code without the connector |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Optional | Made by `npm run setup`. Alerts on your phone |
 
 Running `npm run setup` again never overwrites what you already filled in.
@@ -207,33 +207,40 @@ Create a rule on one of your posts, then comment the keyword from your second ac
 
 You can connect the app to Claude and ask things like *"which reel had the best click rate this month?"*, *"why did DMs fail yesterday?"*, *"set up a rule on my latest reel for the keyword GUIDE"* or *"make a draft rule for my next reel with the keyword RECIPE"*.
 
-Your connector link is your app address, then `/api/mcp/`, then the `MCP_TOKEN` value from your `.env.local`:
+Your connector link is your app address, then `/api/mcp`. It is also shown in the app under **Settings**:
 
 ```text
-https://<your-app>.vercel.app/api/mcp/<MCP_TOKEN>
+https://<your-app>.vercel.app/api/mcp
 ```
 
-**In Claude (web, desktop or phone):** open **Settings**, **Connectors**, click **Add custom connector**, give it a name and paste the link.
+1. **In Claude (web, desktop or phone):** open **Settings**, **Connectors**, click **Add custom connector**, give it a name and paste the link.
+2. Claude opens a page on your own app. Check the address bar, then sign in with your dashboard username and password to approve.
+3. To disconnect, open **Settings** in the app and click **cut access**. Changing your password or `SESSION_SECRET` also disconnects it.
 
-**In Claude Code:**
+There is no secret in the link. Approvals are only ever sent back to `claude.ai`, access keys last one hour and renew themselves, and the database only stores scrambled (hashed) copies.
+
+**In Claude Code**, the `claude.ai` connector shows up by itself when you are signed in with the same account. Without it, you can use the optional `MCP_TOKEN`:
 
 ```bash
-claude mcp add --transport http autoreply "https://<your-app>.vercel.app/api/mcp/<MCP_TOKEN>"
+claude mcp add --transport http autoreply "https://<your-app>.vercel.app/api/mcp" --header "Authorization: Bearer <MCP_TOKEN>"
 ```
 
 > [!WARNING]
-> Treat the link like a password: anyone who has it can read your stats and change your rules. If it leaks, change `MCP_TOKEN` in Vercel, redeploy, and add the connector again with the new link.
+> Treat `MCP_TOKEN` like a password. If you don't use it, leave it out. If it leaks, change it in Vercel and redeploy. **cut access** does not stop it.
+
+> [!NOTE]
+> Updating from an older version: run `npm run db:migrate` before you deploy. Links with the token inside (`/api/mcp/<MCP_TOKEN>`) no longer work, so remove the old connector, change `MCP_TOKEN`, and add the new link.
 
 | Tool | What it does |
 |---|---|
 | `list_posts`, `list_rules` | Your posts and their rules |
 | `post_stats`, `top_posts` | Matched, delivered, failed and clicks, and your best posts |
 | `recent_events`, `failure_breakdown` | Recent comments on a post, and why DMs failed |
-| `create_rule`, `update_rule`, `pause_rule`, `resume_rule`, `delete_rule` | Manage your keyword rules |
+| `create_rule`, `update_rule`, `pause_rule` | Set up, edit and pause keyword rules. New and edited rules are saved as paused |
 | `test_keyword` | Check whether a comment would match a rule |
 | `check_caption` | Check which draft rule a caption would pick up before you post |
 
-It cannot send DMs and never shows your tokens or passwords.
+It cannot send DMs, switch a rule on, or delete anything, and never shows your tokens or passwords. You switch rules on yourself on the **Posts** page.
 
 ## 💻 Local development
 

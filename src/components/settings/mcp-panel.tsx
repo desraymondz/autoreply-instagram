@@ -1,51 +1,63 @@
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { listConnections } from "@/lib/db/queries/mcp-connections";
 import { getEnv } from "@/lib/env";
+import { resourceUrl } from "@/lib/mcp/oauth";
 import { CopyButton } from "./copy-button";
+import { CutAccessButton } from "./cut-access-button";
+import { formatRelative } from "./format";
 
-// See planning/01-prd.md#f-013-mcp-analytics-server-v1 and planning/decisions.md#D-037
+// See planning/01-prd.md#f-013-mcp-analytics-server-v1, planning/decisions.md#D-050 and #D-051
 
-export function McpPanel() {
-  const env = getEnv();
-  const url = `${env.APP_URL}/api/mcp`;
-  const tokenSet = Boolean(env.MCP_TOKEN);
-  const command = `claude mcp add --transport http autoreply ${url} --header "Authorization: Bearer <MCP_TOKEN>"`;
+export async function McpPanel() {
+  const url = resourceUrl();
+  const connections = await listConnections().catch(() => null);
   return (
-    <Card>
+    <Card id="claude" className="scroll-mt-20">
       <CardHeader>
-        <CardTitle>claude code (mcp)</CardTitle>
+        <CardTitle>claude</CardTitle>
+        {connections ? (
+          <Badge tone={connections.length > 0 ? "success" : "neutral"}>
+            {connections.length > 0 ? "connected" : "not connected"}
+          </Badge>
+        ) : null}
       </CardHeader>
-      <CardContent className="grid gap-3">
+      <CardContent className="grid gap-4">
         <div className="grid gap-1">
-          <span className="text-label text-text">mcp url</span>
+          <span className="text-label text-text">connector link</span>
           <div className="flex gap-2">
-            <Input mono readOnly value={url} aria-label="mcp url" />
-            <CopyButton value={url} label="copy mcp url" />
-          </div>
-        </div>
-        <p className="flex items-center gap-2 text-body text-text">
-          <code className="font-mono">MCP_TOKEN</code>
-          <Badge>{tokenSet ? "set" : "not set"}</Badge>
-        </p>
-        <div className="grid gap-1">
-          <span className="text-label text-text">connect command</span>
-          <div className="flex gap-2">
-            <Input
-              mono
-              readOnly
-              value={command}
-              aria-label="claude mcp add command"
-            />
-            <CopyButton value={command} label="copy command" />
+            <Input mono readOnly value={url} aria-label="connector link" />
+            <CopyButton value={url} label="copy connector link" />
           </div>
           <p className="text-caption text-text-muted">
-            replace <code className="font-mono">&lt;MCP_TOKEN&gt;</code> with
-            the value from your env vars.
+            in claude, open settings, connectors, add custom connector and paste
+            this. it has no secret in it: you approve with your password.
           </p>
         </div>
+        {connections === null ? (
+          <p className="text-body text-text">
+            couldn't load connections. run{" "}
+            <code className="font-mono">npm run db:migrate</code>, then reload.
+          </p>
+        ) : connections.length > 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <ul className="grid gap-1 text-body text-text">
+              {connections.map((c) => (
+                <li key={c.id}>
+                  approved {formatRelative(c.createdAt)}, last used{" "}
+                  {c.lastUsedAt ? formatRelative(c.lastUsedAt) : "never"}
+                </li>
+              ))}
+            </ul>
+            <CutAccessButton />
+          </div>
+        ) : null}
         <p className="text-caption text-text-muted">
-          heads up: this token can create, edit, pause and delete rules.
+          claude can set up rules, but only you can switch them on.
+          {getEnv().MCP_TOKEN
+            ? " MCP_TOKEN is also set: it works like a password for claude code, and cut access does not stop it. remove it from your env vars if you don't use it."
+            : null}
         </p>
       </CardContent>
     </Card>
