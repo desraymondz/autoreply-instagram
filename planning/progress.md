@@ -33,7 +33,7 @@ Works with tokens from Meta's Unified login as well as Instagram Login. Follower
 Spike results with a Unified login token: SP-003 passed (private reply with web_url and postback buttons delivered). SP-002 not passed yet: profile lookup returned error 230 after a button tap and after a typed reply, while no app was subscribed to the account's webhooks; repeat once connected. SP-001 not run yet.
 
 ## Claude connector (2026-12-29, D-050, D-051)
-Claude connects to `/api/mcp` with an approval page (`/connect`) instead of a secret link. Rules set up by Claude are saved as paused; no delete or resume over MCP. Settings has "cut access". Migration 0005 must run (`npm run db:migrate`) before this is deployed. Checked on local Postgres with a scripted client; not yet checked with the real Claude connector.
+Claude connects to `/api/mcp` with an approval page (`/connect`) instead of a secret link. Rules set up by Claude are saved as paused; no delete or resume over MCP. Settings has "cut access". Migration 0005 must run (`npm run db:update`) before this is deployed. Checked on local Postgres with a scripted client; not yet checked with the real Claude connector.
 
 ## Next step
 1. Owner prepares: Meta developer app, IG account set to Creator/Business and public, a second IG account for commenting, Supabase project access, Vercel account, GitHub private repo `autoreply-instagram`.

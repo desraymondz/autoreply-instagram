@@ -19,7 +19,7 @@ autoreply-instagram: self-hosted, $0, open-source ManyChat for Instagram (commen
 | E2E / browser | `npm run test:e2e` |
 | Build | `npm run build` |
 | Secrets | `npm run setup` (fills `.env.local`), or `npm run gen-secrets`, `npm run hash-password`, `npm run vapid` |
-| DB | `npm run db:setup` (migrate + app role + `DATABASE_URL`), `npm run db:generate`, `npm run db:migrate` |
+| DB | `npm run db:setup` (migrate + app role + `DATABASE_URL`), `npm run db:update` (migrations only), `npm run db:generate`, `npm run db:migrate` |
 
 ## Repo map
 | Path | Purpose |

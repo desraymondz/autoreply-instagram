@@ -229,7 +229,7 @@ claude mcp add --transport http autoreply "https://<your-app>.vercel.app/api/mcp
 > Treat `MCP_TOKEN` like a password. If you don't use it, leave it out. If it leaks, change it in Vercel and redeploy. **cut access** does not stop it.
 
 > [!NOTE]
-> Updating from an older version: run `npm run db:migrate` before you deploy. Links with the token inside (`/api/mcp/<MCP_TOKEN>`) no longer work, so remove the old connector, change `MCP_TOKEN`, and add the new link.
+> Updating from an older version: get the new code on your computer, run `npm install` and `npm run db:update` (it asks for the same **Session pooler** string as step 3), **then** press **Sync fork** on GitHub, because syncing redeploys your app. Links with the token inside (`/api/mcp/<MCP_TOKEN>`) no longer work, so remove the old connector, change `MCP_TOKEN`, and add the new link.
 
 | Tool | What it does |
 |---|---|

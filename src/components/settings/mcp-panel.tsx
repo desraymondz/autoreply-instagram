@@ -38,7 +38,7 @@ export async function McpPanel() {
         {connections === null ? (
           <p className="text-body text-text">
             couldn't load connections. run{" "}
-            <code className="font-mono">npm run db:migrate</code>, then reload.
+            <code className="font-mono">npm run db:update</code>, then reload.
           </p>
         ) : connections.length > 0 ? (
           <div className="flex flex-wrap items-center justify-between gap-3">

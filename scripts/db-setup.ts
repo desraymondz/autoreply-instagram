@@ -6,6 +6,7 @@ import { ENV_FILE, ensureEnvFile, writeEnvValues } from "./lib/env-file";
 import { prompt } from "./lib/prompt";
 
 const APP_ROLE = "autoreply_app";
+const updateOnly = process.argv.includes("--update");
 
 function fail(message: string): never {
   console.error(`\n${message}`);
@@ -51,7 +52,9 @@ async function connect(
 console.log(
   [
     "",
-    "This sets up the database for autoreply-instagram.",
+    updateOnly
+      ? "This updates the database for a newer version of autoreply-instagram."
+      : "This sets up the database for autoreply-instagram.",
     "In Supabase, click Connect at the top of your project, choose Session pooler,",
     "copy the connection string and put your database password in place of [YOUR-PASSWORD].",
     "It is used once and is not saved anywhere.",
@@ -112,12 +115,20 @@ if (isSupabasePooler) {
 console.log("Connecting...");
 const { client, url: workingUrl } = await connect(adminCandidates);
 
-console.log("Creating tables in the autoreply schema...");
+console.log("Creating or updating tables in the autoreply schema...");
 await migrate(drizzle(client), {
   migrationsFolder: "db/migrations",
   migrationsSchema: "autoreply",
   migrationsTable: "__migrations",
 });
+
+if (updateOnly) {
+  await client.end();
+  console.log(
+    "\nDone. Your tables are up to date. Now sync or deploy the app.",
+  );
+  process.exit(0);
+}
 
 const appPassword = randomBytes(24).toString("hex");
 await client.query(`ALTER ROLE ${APP_ROLE} WITH PASSWORD '${appPassword}'`);

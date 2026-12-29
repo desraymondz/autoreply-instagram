@@ -13,7 +13,7 @@ const messages = {
   invalid: "wrong username or password",
   locked: "too many tries. wait 15 minutes, then try again.",
   database:
-    "couldn't save this. if you just updated the app, run npm run db:migrate first.",
+    "couldn't save this. if you just updated the app, run npm run db:update first.",
   request: "this connect link isn't valid. start again from claude.",
 } as const;
 
