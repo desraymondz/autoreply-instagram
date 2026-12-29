@@ -101,7 +101,10 @@ export async function exchangeCode(input: {
       ),
     )
     .returning({ id: t.id });
-  if (row) return issued;
+  if (row) {
+    await revokeWhere(ne(t.id, row.id));
+    return issued;
+  }
   await revokeWhere(and(eq(t.codeHash, codeHash), isNotNull(t.codeUsedAt)));
   return null;
 }

@@ -15,7 +15,7 @@ import { ConnectApproval } from "./connect-approval";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "connect claude",
-  referrer: "no-referrer",
+  referrer: "same-origin",
 };
 
 const CAN = [

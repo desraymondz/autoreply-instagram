@@ -186,11 +186,10 @@ export async function setRuleActive(
   id: number,
   active: boolean,
   seenAt?: Date,
-): Promise<Date | null> {
-  const updatedAt = new Date();
+): Promise<boolean> {
   const updated = await db
     .update(rules)
-    .set({ active, updatedAt })
+    .set({ active })
     .where(
       and(
         eq(rules.id, id),
@@ -201,7 +200,7 @@ export async function setRuleActive(
       ),
     )
     .returning({ id: rules.id });
-  return updated.length > 0 ? updatedAt : null;
+  return updated.length > 0;
 }
 
 export async function softDeleteRule(id: number): Promise<boolean> {
