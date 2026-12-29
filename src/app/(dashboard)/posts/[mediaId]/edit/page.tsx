@@ -85,6 +85,7 @@ export default async function RuleEditorPage({
       post={post}
       initial={initial}
       ruleExists={rule !== null}
+      updatedAt={rule?.updatedAt.toISOString() ?? null}
       username={account?.username ?? null}
       sources={sources}
     />

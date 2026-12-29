@@ -36,6 +36,13 @@
       "when": 1796574875215,
       "tag": "0004_bent_scrambler",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798554768701,
+      "tag": "0005_mcp_connections",
+      "breakpoints": true
     }
   ]
 }

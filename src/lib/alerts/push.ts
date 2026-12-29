@@ -88,6 +88,7 @@ const TITLES: Record<string, string> = {
   follow_status_unavailable: "follow check unavailable",
   rate_limit: "hourly DM limit hit",
   post_spike: "a post is taking off",
+  mcp_connected: "claude was connected",
 };
 
 export async function pushAlert(

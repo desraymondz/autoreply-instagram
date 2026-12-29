@@ -7,6 +7,7 @@ import {
   purgeLoginAttempts,
   purgeWebhookLog,
 } from "@/lib/db/queries/cron";
+import { purgeConnections } from "@/lib/db/queries/mcp-connections";
 import { getEnv } from "@/lib/env";
 import { refreshAccountToken } from "@/lib/meta/token-refresh";
 
@@ -111,6 +112,12 @@ export async function GET(request: Request) {
 
   await step("purge_login_attempts", summary, async () => ({
     login_attempts_purged: await purgeLoginAttempts(
+      new Date(now - RETENTION_MS),
+    ),
+  }));
+
+  await step("purge_mcp_connections", summary, async () => ({
+    mcp_connections_purged: await purgeConnections(
       new Date(now - RETENTION_MS),
     ),
   }));

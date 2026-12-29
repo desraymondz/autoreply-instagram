@@ -9,8 +9,10 @@ const PUBLIC_EXACT = new Set([
   "/privacy",
   "/api/webhook",
   "/api/mcp",
+  "/api/oauth/token",
+  "/connect",
 ]);
-const PUBLIC_PREFIXES = ["/api/cron/", "/api/mcp/", "/api/webhook/", "/r/"];
+const PUBLIC_PREFIXES = ["/.well-known/", "/api/cron/", "/api/webhook/", "/r/"];
 
 function isPublicPath(pathname: string) {
   return (

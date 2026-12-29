@@ -9,6 +9,7 @@
   "scripts": {
     "setup": "tsx scripts/setup.ts",
     "db:setup": "tsx scripts/db-setup.ts",
+    "db:update": "tsx scripts/db-setup.ts --update",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",

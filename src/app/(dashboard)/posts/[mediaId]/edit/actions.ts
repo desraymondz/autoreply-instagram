@@ -112,12 +112,26 @@ export async function saveRuleAction(
 export async function setRuleActiveAction(
   mediaId: string,
   active: boolean,
+  seenAt: string,
 ): Promise<SimpleResult> {
   await requireOwner();
+  const seen = new Date(seenAt);
+  if (active && Number.isNaN(seen.getTime())) {
+    return { ok: false, message: "reload the page and try again." };
+  }
   try {
     const existing = await getLiveRuleByMedia(mediaId);
-    if (!existing || !(await setRuleActive(existing.id, active))) {
+    if (!existing) {
       return { ok: false, message: "this rule no longer exists." };
+    }
+    if (
+      !(await setRuleActive(existing.id, active, active ? seen : undefined))
+    ) {
+      return {
+        ok: false,
+        message:
+          "this rule changed since you opened it. reload the page and check it first.",
+      };
     }
   } catch (error) {
     return { ok: false, message: describeFailure("pause rule", error) };

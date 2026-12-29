@@ -27,6 +27,15 @@ export function sessionVersion(
     .toString("hex");
 }
 
+export function currentOwnerVersion() {
+  const env = getEnv();
+  return sessionVersion(
+    env.SESSION_SECRET,
+    env.OWNER_USERNAME,
+    env.OWNER_PASSWORD_HASH,
+  );
+}
+
 export async function signSession() {
   const env = getEnv();
   return new SignJWT({

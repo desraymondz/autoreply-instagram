@@ -44,7 +44,7 @@ npm run vapid
 | `IP_HASH_SALT` | `gen-secrets` | Yes, Sensitive |
 | `CRON_SECRET` | `gen-secrets` | Yes, Sensitive |
 | `OWNER_TIMEZONE` | IANA name. Default `Asia/Singapore` | Optional |
-| `MCP_TOKEN` | `gen-secrets`. Without it the MCP endpoint refuses every call | Optional, Sensitive |
+| `MCP_TOKEN` | `gen-secrets`. Only for Claude Code without the connector (D-050) | Optional, Sensitive |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | `vapid`. Needed for phone alerts | Optional, private key Sensitive |
 | `VAPID_SUBJECT` | `mailto:` plus your email | Optional |
 | `META_APP_ID` | Meta app dashboard. Not needed for the MVP | Optional |
