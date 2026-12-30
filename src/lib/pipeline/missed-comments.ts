@@ -1,20 +1,18 @@
-import { decryptToken } from "@/lib/crypto/token-cipher";
-import { getAccount } from "@/lib/db/queries/account";
 import { getEventOutcome, listHandledComments } from "@/lib/db/queries/events";
 import { getLiveRuleByMedia } from "@/lib/db/queries/rules";
-import { getEnv } from "@/lib/env";
-import {
-  type CommentItem,
-  type CommentReply,
-  listComments,
-} from "@/lib/meta/client";
+import type { CommentItem, CommentReply } from "@/lib/meta/client";
 import { matchComment } from "@/lib/rules/matcher";
 import { isExpired } from "./limits";
 import { claimComment } from "./on-comment";
+import {
+  type LoadProblem,
+  loadComments,
+  mentionsIn,
+  usernameOf,
+} from "./post-comments";
 
 // See planning/decisions.md#D-052
 
-const MAX_PAGES = 10;
 export const MAX_SENDS = 20;
 const SEND_CONCURRENCY = 4;
 
@@ -26,23 +24,11 @@ export type MissedComment = {
   commentedAt: Date;
 };
 
-export type MissedProblem = {
-  ok: false;
-  reason: "no_account" | "no_rule" | "token" | "meta";
-  detail?: string;
-};
+export type MissedProblem =
+  | LoadProblem
+  | { ok: false; reason: "no_rule"; detail?: undefined };
 
 type Handled = Awaited<ReturnType<typeof listHandledComments>>;
-
-function usernameOf(comment: CommentReply): string | null {
-  return comment.from?.username ?? comment.username ?? null;
-}
-
-function mentionsIn(text: string): string[] {
-  return [...text.matchAll(/@([\p{L}\p{N}._]+)/gu)].map((m) =>
-    (m[1] ?? "").replace(/\.+$/, "").toLowerCase(),
-  );
-}
 
 export function pickMissed(
   comments: readonly CommentItem[],
@@ -96,41 +82,11 @@ export function pickMissed(
 }
 
 async function scan(mediaId: string) {
-  const account = await getAccount();
-  if (!account) return { ok: false, reason: "no_account" } as const;
   const rule = await getLiveRuleByMedia(mediaId);
   if (!rule?.values.active) return { ok: false, reason: "no_rule" } as const;
-
-  let token: string;
-  try {
-    token = decryptToken(account.accessTokenEnc, getEnv().TOKEN_ENCRYPTION_KEY);
-  } catch {
-    return { ok: false, reason: "token" } as const;
-  }
-
-  const comments: CommentItem[] = [];
-  let after: string | undefined;
-  let complete = false;
-  for (let page = 0; page < MAX_PAGES; page++) {
-    const result = await listComments(token, mediaId, after);
-    if (!result.ok) {
-      return {
-        ok: false,
-        reason: "meta",
-        detail: result.error.message,
-      } as const;
-    }
-    const batch = result.data.data ?? [];
-    comments.push(...batch);
-    after = result.data.paging?.cursors?.after;
-    const allOld =
-      batch.length > 0 &&
-      batch.every((c) => c.timestamp && isExpired(new Date(c.timestamp)));
-    if (!result.data.paging?.next || !after || allOld) {
-      complete = true;
-      break;
-    }
-  }
+  const loaded = await loadComments(mediaId, { recentOnly: true });
+  if (!loaded.ok) return loaded;
+  const { account, comments, complete } = loaded;
 
   const { matchMode, keywords } = rule.values;
   const picked = pickMissed(

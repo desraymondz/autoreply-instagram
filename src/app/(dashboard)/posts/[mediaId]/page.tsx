@@ -1,4 +1,8 @@
-import { FilmReel, PencilSimple } from "@phosphor-icons/react/ssr";
+import {
+  FilmReel,
+  ListMagnifyingGlass,
+  PencilSimple,
+} from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { DailyLineChart } from "@/components/charts/daily-line-chart";
 import { EventList } from "@/components/events/event-list";
@@ -122,6 +126,12 @@ export default async function PostDetailPage({
                 <Link href={`${basePath}/edit`}>
                   <PencilSimple size={16} aria-hidden />
                   {rule ? "edit rule" : "add rule"}
+                </Link>
+              </Button>
+              <Button asChild variant="ghost" size="sm">
+                <Link href={`${basePath}/comments`}>
+                  <ListMagnifyingGlass size={16} aria-hidden />
+                  all comments
                 </Link>
               </Button>
               {status === "active" ? (

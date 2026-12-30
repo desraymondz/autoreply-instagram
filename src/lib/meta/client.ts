@@ -40,11 +40,11 @@ export type CommentReply = {
   id?: string;
   text?: string;
   username?: string;
+  timestamp?: string;
+  hidden?: boolean;
   from?: CommentAuthor;
 };
 export type CommentItem = CommentReply & {
-  timestamp?: string;
-  hidden?: boolean;
   replies?: { data?: CommentReply[]; paging?: { next?: string } };
 };
 export type CommentPage = {
@@ -167,7 +167,7 @@ export function listMedia(token: string, igUserId: string, limit = 25) {
 }
 
 const COMMENT_FIELDS =
-  "id,text,timestamp,username,hidden,from,replies.limit(50){id,text,username,from}";
+  "id,text,timestamp,username,hidden,from,replies.limit(50){id,text,timestamp,username,hidden,from}";
 const COMMENTS_TIMEOUT_MS = 8000;
 
 export function listComments(token: string, mediaId: string, after?: string) {
