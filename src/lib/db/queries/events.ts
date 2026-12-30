@@ -241,3 +241,36 @@ export async function countMatchedSince(
     .where(and(eq(events.mediaId, mediaId), gte(events.commentedAt, since)));
   return row?.n ?? 0;
 }
+
+const DEDUP_OUTCOMES: EventOutcome[] = [
+  "processing",
+  "sent",
+  "gate_pending",
+  "unlocked",
+  "gate_exhausted",
+];
+
+export async function listHandledComments(mediaId: string, ruleId: number) {
+  const rows = await db
+    .select({
+      commentId: events.commentId,
+      ruleId: events.ruleId,
+      igsid: events.commenterIgsid,
+      username: events.commenterUsername,
+      outcome: events.outcome,
+    })
+    .from(events)
+    .where(eq(events.mediaId, mediaId));
+  const answered = rows.filter(
+    (row) => row.ruleId === ruleId && DEDUP_OUTCOMES.includes(row.outcome),
+  );
+  return {
+    commentIds: new Set(rows.map((row) => row.commentId)),
+    igsids: new Set(answered.map((row) => row.igsid)),
+    usernames: new Set(
+      answered.flatMap((row) =>
+        row.username ? [row.username.toLowerCase()] : [],
+      ),
+    ),
+  };
+}

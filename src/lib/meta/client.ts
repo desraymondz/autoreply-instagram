@@ -35,6 +35,22 @@ export type UserProfile = {
   is_user_follow_business?: boolean;
   is_business_follow_user?: boolean;
 };
+export type CommentAuthor = { id?: string; username?: string };
+export type CommentReply = {
+  id?: string;
+  text?: string;
+  username?: string;
+  from?: CommentAuthor;
+};
+export type CommentItem = CommentReply & {
+  timestamp?: string;
+  hidden?: boolean;
+  replies?: { data?: CommentReply[]; paging?: { next?: string } };
+};
+export type CommentPage = {
+  data?: CommentItem[];
+  paging?: { next?: string; cursors?: { after?: string } };
+};
 export type RefreshResult = { access_token: string; expires_in: number };
 
 export const WEBHOOK_FIELDS = "comments,messages,messaging_postbacks";
@@ -146,6 +162,22 @@ export function listMedia(token: string, igUserId: string, limit = 25) {
     query: {
       fields: "id,caption,media_type,permalink,thumbnail_url,timestamp",
       limit: String(limit),
+    },
+  });
+}
+
+const COMMENT_FIELDS =
+  "id,text,timestamp,username,hidden,from,replies.limit(50){id,text,username,from}";
+const COMMENTS_TIMEOUT_MS = 8000;
+
+export function listComments(token: string, mediaId: string, after?: string) {
+  return call<CommentPage>(`${encodeURIComponent(mediaId)}/comments`, {
+    token,
+    timeoutMs: COMMENTS_TIMEOUT_MS,
+    query: {
+      fields: COMMENT_FIELDS,
+      limit: "50",
+      ...(after ? { after } : {}),
     },
   });
 }

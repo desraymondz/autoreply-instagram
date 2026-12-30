@@ -126,34 +126,61 @@ export async function ingestComment(
     return null;
   }
 
-  const linkCode = generateLinkCode();
-  const inserted = await insertEvent({
-    ...base,
-    outcome: "processing",
-    linkCode,
-  });
-  if (inserted.status === "already_handled") return null;
-  if (inserted.status === "duplicate_commenter") {
+  const claimed = await claimComment(base, account);
+  if (claimed.status === "already_handled") return null;
+  if (claimed.status === "duplicate_commenter") {
     await insertEvent({ ...base, outcome: "skipped_duplicate" });
     return null;
   }
 
-  const eventId = inserted.id;
   return async () => {
-    await deliver({
-      eventId,
-      ruleId: rule.id,
-      commentId,
-      commenterIgsid: fromId,
-      linkCode,
-      accessTokenEnc: account.accessTokenEnc,
-      igUserId: account.igUserId,
-    });
+    await claimed.send();
     await checkPostSpike(
       mediaId,
       rule.values.matchMode === "regex" ? undefined : rule.values.keywords[0],
       rule.mediaCaption,
     ).catch(() => undefined);
+  };
+}
+
+export type ClaimedComment =
+  | { status: "claimed"; eventId: number; send: CommentJob }
+  | { status: "already_handled" }
+  | { status: "duplicate_commenter" };
+
+export async function claimComment(
+  comment: {
+    ruleId: number;
+    mediaId: string;
+    commentId: string;
+    commenterIgsid: string;
+    commenterUsername: string | null;
+    commentText: string;
+    commentedAt: Date;
+  },
+  account: { accessTokenEnc: string; igUserId: string },
+): Promise<ClaimedComment> {
+  const linkCode = generateLinkCode();
+  const inserted = await insertEvent({
+    ...comment,
+    outcome: "processing",
+    linkCode,
+  });
+  if (inserted.status !== "inserted") return inserted;
+  const eventId = inserted.id;
+  return {
+    status: "claimed",
+    eventId,
+    send: () =>
+      deliver({
+        eventId,
+        ruleId: comment.ruleId,
+        commentId: comment.commentId,
+        commenterIgsid: comment.commenterIgsid,
+        linkCode,
+        accessTokenEnc: account.accessTokenEnc,
+        igUserId: account.igUserId,
+      }),
   };
 }
 

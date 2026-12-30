@@ -2,6 +2,7 @@ import { FilmReel, PencilSimple } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { DailyLineChart } from "@/components/charts/daily-line-chart";
 import { EventList } from "@/components/events/event-list";
+import { MissedCommentsButton } from "@/components/events/missed-comments-button";
 import {
   OutcomeFilterChips,
   outcomeHref,
@@ -33,6 +34,8 @@ import { getEnv } from "@/lib/env";
 import { getMediaCaption } from "@/lib/meta/media";
 
 // See planning/02-design.md#scr-06-post-detail-event-list
+
+export const maxDuration = 60;
 
 export default async function PostDetailPage({
   params,
@@ -114,13 +117,16 @@ export default async function PostDetailPage({
             ) : null}
           </div>
           {status !== "deleted" ? (
-            <div>
+            <div className="flex flex-wrap gap-2">
               <Button asChild variant="secondary" size="sm">
                 <Link href={`${basePath}/edit`}>
                   <PencilSimple size={16} aria-hidden />
                   {rule ? "edit rule" : "add rule"}
                 </Link>
               </Button>
+              {status === "active" ? (
+                <MissedCommentsButton mediaId={mediaId} />
+              ) : null}
             </div>
           ) : (
             <p className="text-caption text-text-muted">

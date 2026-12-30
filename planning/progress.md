@@ -35,6 +35,9 @@ Spike results with a Unified login token: SP-003 passed (private reply with web_
 ## Claude connector (2026-12-29, D-050, D-051)
 Claude connects to `/api/mcp` with an approval page (`/connect`) instead of a secret link. Rules set up by Claude are saved as paused; no delete or resume over MCP. Settings has "cut access". Migration 0005 must run (`npm run db:update`) before this is deployed. Checked on local Postgres with a scripted client; not yet checked with the real Claude connector.
 
+## Missed comments button (2026-12-30, D-052)
+Post detail has "check for missed comments" while its rule is active: lists matching comments Hey never received, owner unticks anyone, then sends. No schema change. Checked against a local fake Meta API; not yet checked with a real token.
+
 ## Next step
 1. Owner prepares: Meta developer app, IG account set to Creator/Business and public, a second IG account for commenting, Supabase project access, Vercel account, GitHub private repo `autoreply-instagram`.
 2. des-build Phase 0: SP-001 (comment webhook with Standard Access + Live mode), SP-002 (postback grants follow-status consent), SP-003 (button in private reply). If SP-001 fails: stop and ask the owner (no polling, D-005).
