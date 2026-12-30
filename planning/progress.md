@@ -38,6 +38,9 @@ Claude connects to `/api/mcp` with an approval page (`/connect`) instead of a se
 ## Missed comments button (2026-12-30, D-052)
 Post detail has "check for missed comments" while its rule is active: lists matching comments Hey never received, owner unticks anyone, then sends. No schema change. Checked against a local fake Meta API; not yet checked with a real token.
 
+## All comments page (2026-12-30, D-053)
+`/posts/<id>/comments` lists every comment on the post with what happened to it, including ones that never reached the webhook. No schema change. Checked against a local fake Meta API only.
+
 ## Next step
 1. Owner prepares: Meta developer app, IG account set to Creator/Business and public, a second IG account for commenting, Supabase project access, Vercel account, GitHub private repo `autoreply-instagram`.
 2. des-build Phase 0: SP-001 (comment webhook with Standard Access + Live mode), SP-002 (postback grants follow-status consent), SP-003 (button in private reply). If SP-001 fails: stop and ask the owner (no polling, D-005).

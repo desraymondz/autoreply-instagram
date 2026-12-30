@@ -274,3 +274,15 @@ export async function listHandledComments(mediaId: string, ruleId: number) {
     ),
   };
 }
+
+export async function listEventOutcomes(mediaId: string) {
+  return db
+    .select({
+      commentId: events.commentId,
+      outcome: events.outcome,
+      failureReason: events.failureReason,
+      metaError: events.metaError,
+    })
+    .from(events)
+    .where(eq(events.mediaId, mediaId));
+}

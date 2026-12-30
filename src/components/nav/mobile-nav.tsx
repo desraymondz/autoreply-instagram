@@ -29,7 +29,9 @@ function pageInfo(pathname: string) {
   const title = nested
     ? parts[2] === "edit"
       ? "rule"
-      : "post"
+      : parts[2] === "comments"
+        ? "comments"
+        : "post"
     : (TITLES[parts[0] ?? ""] ?? "autoreply");
   const backHref = nested ? `/${parts.slice(0, -1).join("/")}` : null;
   return { title, backHref };

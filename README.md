@@ -37,6 +37,7 @@ Someone comments a keyword on your reel, they get a DM with your link. Optional 
 - **Tracked links.** Clicks are counted through your own short link; Instagram's link preview bots are ignored.
 - **Retry failed DMs** within Instagram's 7-day window.
 - **Catch missed comments.** Instagram sometimes doesn't pass a comment on. Tap "check for missed comments" on a post to see who got nothing, untick anyone you already messaged, and send the rest their DM.
+- **See every comment.** "all comments" on a post shows what happened to each one: replied, no keyword, edited later, or never sent over by Instagram.
 - **Alerts on your phone.** Installable web app with push notifications for failures, token problems and posts that suddenly take off.
 - **Ask Claude.** Connect it to Claude and ask "which reel converted best this week?" in plain words, or have Claude set up rules for you.
 - **Your data stays yours.** Runs on your own free Vercel and Supabase accounts. Nothing personal lives in the code.
